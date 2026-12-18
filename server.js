@@ -165,13 +165,23 @@ app.post('/api/login', async (req, res) => {
 
       req.session.userId = user.id;
 
-      return res.status(200).json({
-        message: 'Login successful.',
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email
+      // Save the session before sending the response
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error('Error saving session:', saveErr);
+          return res.status(500).json({
+            message: 'Server error while logging in.'
+          });
         }
+
+        return res.status(200).json({
+          message: 'Login successful.',
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email
+          }
+        });
       });
     });
   } catch (error) {
@@ -180,6 +190,74 @@ app.post('/api/login', async (req, res) => {
       message: 'Server error while logging in.'
     });
   }
+});
+
+// Get the currently logged-in user
+app.get('/api/me', (req, res) => {
+  try {
+    // Check if the user has an active session
+    if (!req.session.userId) {
+      return res.status(401).json({
+        message: 'Not authenticated. Please log in.'
+      });
+    }
+
+    // Look up the user by session userId using a parameterized SQL query
+    const user = db
+      .prepare('SELECT id, name, email FROM users WHERE id = ?')
+      .get(req.session.userId);
+
+    // If the user no longer exists, destroy the invalid session
+    if (!user) {
+      return req.session.destroy((destroyErr) => {
+        if (destroyErr) {
+          console.error('Error destroying invalid session:', destroyErr);
+        }
+
+        return res.status(401).json({
+          message: 'Not authenticated. Please log in.'
+        });
+      });
+    }
+
+    // Return the safe user details (never password or password_hash)
+    return res.status(200).json({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email
+      }
+    });
+  } catch (error) {
+    console.error('Error getting current user:', error);
+    return res.status(500).json({
+      message: 'Server error while checking session.'
+    });
+  }
+});
+
+// Log out the current user
+app.post('/api/logout', (req, res) => {
+  // Destroy the session on the server
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Error destroying session:', err);
+      return res.status(500).json({
+        message: 'Server error while logging out.'
+      });
+    }
+
+    // Clear the session cookie in the browser using matching options
+    res.clearCookie('connect.sid', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false
+    });
+
+    return res.status(200).json({
+      message: 'Logout successful.'
+    });
+  });
 });
 
 // Start the server
