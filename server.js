@@ -113,6 +113,75 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
+// Log in an existing user
+app.post('/api/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+
+    // Check that email and password were sent as strings
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({
+        message: 'Email and password are required.'
+      });
+    }
+
+    // Remove extra spaces and normalize email to lowercase
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      return res.status(400).json({
+        message: 'Email and password are required.'
+      });
+    }
+
+    // Look up the user by email using a parameterized SQL query
+    const user = db
+      .prepare('SELECT id, name, email, password_hash FROM users WHERE email = ?')
+      .get(cleanEmail);
+
+    if (!user) {
+      return res.status(401).json({
+        message: 'Invalid email or password.'
+      });
+    }
+
+    // Compare the entered password with the stored hash
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: 'Invalid email or password.'
+      });
+    }
+
+    // Regenerate the session ID, then store the user's ID in the session
+    req.session.regenerate((err) => {
+      if (err) {
+        console.error('Error regenerating session:', err);
+        return res.status(500).json({
+          message: 'Server error while logging in.'
+        });
+      }
+
+      req.session.userId = user.id;
+
+      return res.status(200).json({
+        message: 'Login successful.',
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email
+        }
+      });
+    });
+  } catch (error) {
+    console.error('Error logging in user:', error);
+    return res.status(500).json({
+      message: 'Server error while logging in.'
+    });
+  }
+});
+
 // Start the server
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
