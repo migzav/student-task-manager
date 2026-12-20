@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Task Manager - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body class="dashboard-page">
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand-group">
+        <span class="brand-badge">Student Portal</span>
+        <h1 class="topbar-title">Student Task Manager</h1>
+      </div>
+
+      <div class="user-actions">
+        <p class="welcome-text">Welcome, <strong id="user-name">Student</strong></p>
+        <button type="button" id="logout-btn" class="btn btn-outline">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container dashboard-main">
+    <div id="dashboard-message" class="message hidden" role="status" aria-live="polite"></div>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid" aria-label="Task summary">
+      <article class="card summary-card summary-total">
+        <p class="summary-label">Total Tasks</p>
+        <p id="total-count" class="summary-value">0</p>
+      </article>
+
+      <article class="card summary-card summary-pending">
+        <p class="summary-label">Pending</p>
+        <p id="pending-count" class="summary-value">0</p>
+      </article>
+
+      <article class="card summary-card summary-progress">
+        <p class="summary-label">In Progress</p>
+        <p id="in-progress-count" class="summary-value">0</p>
+      </article>
+
+      <article class="card summary-card summary-completed">
+        <p class="summary-label">Completed</p>
+        <p id="completed-count" class="summary-value">0</p>
+      </article>
+    </section>
+
+    <div class="dashboard-grid">
+      <!-- Add Task Section -->
+      <section class="card add-task-section" aria-labelledby="add-task-heading">
+        <h2 id="add-task-heading" class="section-title">Add New Task</h2>
+        <form id="add-task-form" class="task-form" novalidate>
+          <div class="form-group">
+            <label for="task-title">Task Title</label>
+            <input
+              type="text"
+              id="task-title"
+              name="title"
+              placeholder="e.g., Complete SQL Assignment"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="task-description">Description</label>
+            <textarea
+              id="task-description"
+              name="description"
+              rows="4"
+              placeholder="Add notes or assignment details..."
+            ></textarea>
+          </div>
+
+          <button type="submit" id="add-task-btn" class="btn btn-primary btn-full">
+            Add Task
+          </button>
+        </form>
+      </section>
+
+      <!-- Task List & Controls Section -->
+      <section class="card tasks-section" aria-labelledby="tasks-heading">
+        <div class="tasks-header">
+          <h2 id="tasks-heading" class="section-title">My Tasks</h2>
+
+          <div class="task-controls">
+            <div class="control-group">
+              <label for="search-input" class="sr-only">Search tasks</label>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Search tasks by title or description..."
+              >
+            </div>
+
+            <div class="control-group">
+              <label for="status-filter" class="sr-only">Filter by status</label>
+              <select id="status-filter">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <p id="empty-state" class="empty-state">No tasks to show yet. Add your first task!</p>
+        <div id="task-list" class="task-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Edit Task Modal (shown by dashboard.js when editing a task) -->
+  <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-heading">
+    <div class="card modal-card">
+      <h2 id="edit-modal-heading" class="section-title">Edit Task</h2>
+      <form id="edit-task-form" class="task-form" novalidate>
+        <input type="hidden" id="edit-task-id">
+
+        <div class="form-group">
+          <label for="edit-task-title">Task Title</label>
+          <input type="text" id="edit-task-title" required>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-task-description">Description</label>
+          <textarea id="edit-task-description" rows="4"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-task-status">Status</label>
+          <select id="edit-task-status">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-edit-btn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="save-edit-btn" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
