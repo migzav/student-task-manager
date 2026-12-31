@@ -29,10 +29,25 @@ db.exec(`
     title TEXT NOT NULL,
     description TEXT,
     status TEXT NOT NULL DEFAULT 'Pending',
+    priority TEXT NOT NULL DEFAULT 'Medium',
+    due_date TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id)
   )
 `);
+
+const columns = db
+  .prepare('PRAGMA table_info(tasks)')
+  .all()
+  .map((col) => col.name);
+if (!columns.includes('priority')) {
+  db.exec(
+    "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'Medium'",
+  );
+}
+if (!columns.includes('due_date')) {
+  db.exec('ALTER TABLE tasks ADD COLUMN due_date TEXT');
+}
 
 console.log('Database tables are ready.');
 
