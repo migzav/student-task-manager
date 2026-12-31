@@ -4,12 +4,58 @@ const express = require('express');
 const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
-const db = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 const DATE_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+const db = require('./db');
+
+// Users
+const insertUser = db.prepare(
+  'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+);
+const getUserById = db.prepare(
+  'SELECT id, name, email FROM users WHERE id = ?',
+);
+const getUserByEmail = db.prepare(
+  'SELECT id, name, email, password_hash FROM users WHERE email = ?',
+);
+const getUserIdByEmail = db.prepare('SELECT id FROM users WHERE email = ?');
+
+// Tasks
+const insertTask = db.prepare(
+  'INSERT INTO tasks (user_id, title, description, priority, due_date) VALUES (?, ?, ?, ?, ?)',
+);
+const getTaskById = db.prepare(
+  'SELECT id, user_id, title, description, status, priority, due_date, created_at FROM tasks WHERE id = ?',
+);
+const getTasksByUserId = db.prepare(
+  'SELECT id, user_id, title, description, status, priority, due_date, created_at FROM tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC',
+);
+const updateTask = db.prepare(
+  'UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?, due_date = ? WHERE id = ? AND user_id = ?',
+);
+const deleteTask = db.prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?');
+
+// Bulk insert for creating many tasks at once (all-or-nothing transaction).
+// userId is passed in per call so the transaction can be prepared once.
+const insertManyTasks = db.transaction((userId, taskList) => {
+  const createdTasks = [];
+  for (const task of taskList) {
+    const info = insertTask.run(
+      userId,
+      task.title,
+      task.description,
+      task.priority,
+      task.due_date,
+    );
+    createdTasks.push(getTaskById.get(info.lastInsertRowid));
+  }
+
+  return createdTasks;
+});
 
 // Hide the "X-Powered-By: Express" response header
 app.disable('x-powered-by');
@@ -114,9 +160,7 @@ app.post('/api/register', async (req, res) => {
     }
 
     // Check if the email is already registered
-    const existingUser = db
-      .prepare('SELECT id FROM users WHERE email = ?')
-      .get(cleanEmail);
+    const existingUser = getUserIdByEmail.get(cleanEmail);
 
     if (existingUser) {
       return res.status(409).json({
@@ -128,11 +172,7 @@ app.post('/api/register', async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // Insert the new user using a parameterized SQL query
-    const result = db
-      .prepare(
-        'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
-      )
-      .run(cleanName, cleanEmail, passwordHash);
+    const result = insertUser.run(cleanName, cleanEmail, passwordHash);
 
     return res.status(201).json({
       message: 'User registered successfully.',
@@ -172,11 +212,7 @@ app.post('/api/login', async (req, res) => {
     }
 
     // Look up the user by email using a parameterized SQL query
-    const user = db
-      .prepare(
-        'SELECT id, name, email, password_hash FROM users WHERE email = ?',
-      )
-      .get(cleanEmail);
+    const user = getUserByEmail.get(cleanEmail);
 
     if (!user) {
       return res.status(401).json({
@@ -241,10 +277,8 @@ app.get('/api/me', (req, res) => {
       });
     }
 
-    // Look up the user by session userId using a parameterized SQL query
-    const user = db
-      .prepare('SELECT id, name, email FROM users WHERE id = ?')
-      .get(req.session.userId);
+    // Look up the user by session userId
+    const user = getUserById.get(req.session.userId);
 
     // If the user no longer exists, destroy the invalid session
     if (!user) {
@@ -370,14 +404,6 @@ app.post('/api/tasks', (req, res) => {
     const userId = req.session.userId;
     const body = req.body || {};
 
-    // Prepare parameterized SQL statements once
-    const insertTask = db.prepare(
-      'INSERT INTO tasks (user_id, title, description) VALUES (?, ?, ?)',
-    );
-    const selectTask = db.prepare(
-      'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ?',
-    );
-
     // Case 1: Multiple tasks sent as { tasks: [...] }
     if (body.tasks !== undefined) {
       if (!Array.isArray(body.tasks) || body.tasks.length === 0) {
@@ -397,19 +423,7 @@ app.post('/api/tasks', (req, res) => {
       }
 
       // Use a database transaction so either all tasks save or none save
-      const insertManyTasks = db.transaction((taskList) => {
-        const createdTasks = [];
-
-        for (const task of taskList) {
-          const info = insertTask.run(userId, task.title, task.description);
-          const created = selectTask.get(info.lastInsertRowid);
-          createdTasks.push(created);
-        }
-
-        return createdTasks;
-      });
-
-      const createdTasks = insertManyTasks(cleanTasks);
+      const createdTasks = insertManyTasks(userId, cleanTasks);
 
       return res.status(201).json({
         message: 'Tasks created successfully.',
@@ -427,8 +441,10 @@ app.post('/api/tasks', (req, res) => {
       userId,
       validation.task.title,
       validation.task.description,
+      validation.task.priority,
+      validation.task.due_date,
     );
-    const newTask = selectTask.get(result.lastInsertRowid);
+    const newTask = getTaskById.get(result.lastInsertRowid);
 
     return res.status(201).json({
       message: 'Task created successfully.',
@@ -453,11 +469,7 @@ app.get('/api/tasks', (req, res) => {
     }
 
     // Fetch only tasks owned by the logged-in user, sorted newest first
-    const tasks = db
-      .prepare(
-        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC',
-      )
-      .all(req.session.userId);
+    const tasks = getTasksByUserId.all(req.session.userId);
 
     // Returns [] automatically if the user has no tasks
     return res.status(200).json(tasks);
@@ -507,17 +519,16 @@ app.put('/api/tasks/:id', (req, res) => {
       });
     }
 
-    const cleanTitle = validation.task.title;
-    const cleanDescription = validation.task.description;
-    const cleanStatus = rawStatus.trim();
-    const userId = req.session.userId;
-
     // Update only if both the task ID and owner user_id match
-    const result = db
-      .prepare(
-        'UPDATE tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?',
-      )
-      .run(cleanTitle, cleanDescription, cleanStatus, taskId, userId);
+    const result = updateTask.run(
+      validation.task.title,
+      validation.task.description,
+      rawStatus.trim(),
+      validation.task.priority,
+      validation.task.due_date,
+      taskId,
+      req.session.userId,
+    );
 
     // If no row was updated, the task does not exist or belongs to another user
     if (result.changes === 0) {
@@ -527,11 +538,7 @@ app.put('/api/tasks/:id', (req, res) => {
     }
 
     // Fetch and return the updated task
-    const updatedTask = db
-      .prepare(
-        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ? AND user_id = ?',
-      )
-      .get(taskId, userId);
+    const updatedTask = getTaskById.get(taskId);
 
     return res.status(200).json({
       message: 'Task updated successfully.',
@@ -564,9 +571,7 @@ app.delete('/api/tasks/:id', (req, res) => {
     }
 
     // Delete only if both the task ID and owner user_id match
-    const result = db
-      .prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?')
-      .run(taskId, req.session.userId);
+    const result = deleteTask.run(taskId, req.session.userId);
 
     // If no row was deleted, the task does not exist or belongs to another user
     if (result.changes === 0) {
