@@ -9,6 +9,8 @@ const db = require('./db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const DATE_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 // Hide the "X-Powered-By: Express" response header
 app.disable('x-powered-by');
 
@@ -303,7 +305,7 @@ function validateTaskInput(item) {
     return { error: 'Each task must be an object with a title.' };
   }
 
-  const { title, description } = item;
+  const { title, description, priority, dueDate } = item;
 
   if (typeof title !== 'string' || !title.trim()) {
     return { error: 'Task title is required.' };
@@ -317,12 +319,41 @@ function validateTaskInput(item) {
     return { error: 'Task description must be text.' };
   }
 
+  const priorities = ['Low', 'Medium', 'High'];
+  const emptyValues = [undefined, null, ''];
+  const priorityClean = emptyValues.includes(priority) ? 'Medium' : priority;
+  if (!priorities.includes(priorityClean)) {
+    return { error: `Priority must be one of: ${priorities.join(', ')}` };
+  }
+
+  const doesDueDateExist = !emptyValues.includes(dueDate);
+  if (doesDueDateExist) {
+    if (!isValidDate(dueDate)) {
+      return { error: 'Due date must be in YYYY-MM-DD format' };
+    }
+  }
+
   return {
     task: {
       title: title.trim(),
       description: typeof description === 'string' ? description.trim() : '',
+      priority: priorityClean,
+      due_date: dueDate || null,
     },
   };
+}
+
+function isValidDate(dateString) {
+  if (!DATE_REGEX.test(dateString)) return false;
+
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
 }
 
 // Add one or multiple tasks for the logged-in user
