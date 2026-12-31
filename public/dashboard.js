@@ -26,9 +26,13 @@ const editModal = document.getElementById('edit-modal');
 const editTaskForm = document.getElementById('edit-task-form');
 const editTaskIdInput = document.getElementById('edit-task-id');
 const editTaskTitleInput = document.getElementById('edit-task-title');
-const editTaskDescriptionInput = document.getElementById('edit-task-description');
+const editTaskDescriptionInput = document.getElementById(
+  'edit-task-description',
+);
 const editTaskStatusSelect = document.getElementById('edit-task-status');
 const cancelEditBtn = document.getElementById('cancel-edit-btn');
+
+let lastFocusedElement = null;
 
 // Store the logged-in user's tasks in memory for search and filtering
 let allTasks = [];
@@ -69,8 +73,12 @@ function formatDate(dateString) {
 function updateSummaryCounts() {
   const total = allTasks.length;
   const pending = allTasks.filter((task) => task.status === 'Pending').length;
-  const inProgress = allTasks.filter((task) => task.status === 'In Progress').length;
-  const completed = allTasks.filter((task) => task.status === 'Completed').length;
+  const inProgress = allTasks.filter(
+    (task) => task.status === 'In Progress',
+  ).length;
+  const completed = allTasks.filter(
+    (task) => task.status === 'Completed',
+  ).length;
 
   totalCountEl.textContent = String(total);
   pendingCountEl.textContent = String(pending);
@@ -84,11 +92,14 @@ function renderTasks() {
   const selectedStatus = statusFilter.value;
 
   const filteredTasks = allTasks.filter((task) => {
-    const matchesStatus = selectedStatus === 'All' || task.status === selectedStatus;
+    const matchesStatus =
+      selectedStatus === 'All' || task.status === selectedStatus;
     const titleText = (task.title || '').toLowerCase();
     const descText = (task.description || '').toLowerCase();
     const matchesSearch =
-      !searchTerm || titleText.includes(searchTerm) || descText.includes(searchTerm);
+      !searchTerm ||
+      titleText.includes(searchTerm) ||
+      descText.includes(searchTerm);
 
     return matchesStatus && matchesSearch;
   });
@@ -141,7 +152,9 @@ function renderTasks() {
 
     const dateEl = document.createElement('span');
     dateEl.className = 'task-date';
-    dateEl.textContent = task.created_at ? `Created: ${formatDate(task.created_at)}` : '';
+    dateEl.textContent = task.created_at
+      ? `Created: ${formatDate(task.created_at)}`
+      : '';
 
     const actionsEl = document.createElement('div');
     actionsEl.className = 'task-actions';
@@ -150,6 +163,8 @@ function renderTasks() {
     editBtn.type = 'button';
     editBtn.className = 'btn btn-outline btn-sm';
     editBtn.textContent = 'Edit';
+    // Tag the button so focus can be restored to it after the list re-renders
+    editBtn.dataset.taskId = task.id;
     editBtn.addEventListener('click', () => openEditModal(task));
 
     const deleteBtn = document.createElement('button');
@@ -171,7 +186,7 @@ async function checkSession() {
   try {
     const response = await fetch(`${API_BASE_URL}/api/me`, {
       method: 'GET',
-      credentials: 'include'
+      credentials: 'include',
     });
 
     if (response.status === 401 || !response.ok) {
@@ -194,7 +209,7 @@ async function loadTasks() {
   try {
     const response = await fetch(`${API_BASE_URL}/api/tasks`, {
       method: 'GET',
-      credentials: 'include'
+      credentials: 'include',
     });
 
     if (response.status === 401) {
@@ -235,10 +250,10 @@ addTaskForm.addEventListener('submit', async (event) => {
     const response = await fetch(`${API_BASE_URL}/api/tasks`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ title, description })
+      body: JSON.stringify({ title, description }),
     });
 
     if (response.status === 401) {
@@ -258,22 +273,57 @@ addTaskForm.addEventListener('submit', async (event) => {
     await loadTasks();
   } catch (error) {
     console.error('Error adding task:', error);
-    showMessage('Unable to connect to the server while adding the task.', 'error');
+    showMessage(
+      'Unable to connect to the server while adding the task.',
+      'error',
+    );
   }
 });
 
 // 4. Open, close, and submit Edit Task modal via PUT /api/tasks/:id
 function openEditModal(task) {
+  lastFocusedElement = document.activeElement;
+
   editTaskIdInput.value = task.id;
   editTaskTitleInput.value = task.title;
   editTaskDescriptionInput.value = task.description || '';
   editTaskStatusSelect.value = task.status;
   editModal.classList.remove('hidden');
+
+  editTaskTitleInput.focus();
 }
 
 function closeEditModal() {
+  // Capture the edited task ID before reset() clears the hidden input
+  const editedTaskId = editTaskIdInput.value;
+
   editModal.classList.add('hidden');
   editTaskForm.reset();
+
+  // Restore focus to the element that opened the modal, but only if it is
+  // still in the document (a successful save re-renders the task list, which
+  // detaches the original Edit button and makes .focus() a silent no-op).
+  if (lastFocusedElement && document.contains(lastFocusedElement)) {
+    lastFocusedElement.focus();
+    lastFocusedElement = null;
+    return;
+  }
+
+  lastFocusedElement = null;
+
+  // The stored element was detached: re-focus the Edit button of the task
+  // that was just edited, or the search input as a stable fallback.
+  if (editedTaskId) {
+    const refreshedEditBtn = taskList.querySelector(
+      `button[data-task-id="${editedTaskId}"]`,
+    );
+    if (refreshedEditBtn) {
+      refreshedEditBtn.focus();
+      return;
+    }
+  }
+
+  searchInput.focus();
 }
 
 cancelEditBtn.addEventListener('click', closeEditModal);
@@ -281,6 +331,37 @@ cancelEditBtn.addEventListener('click', closeEditModal);
 editModal.addEventListener('click', (event) => {
   if (event.target === editModal) {
     closeEditModal();
+  }
+});
+
+editModal.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeEditModal();
+    return;
+  }
+
+  const focusable = editModal.querySelectorAll(
+    'button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])',
+  );
+  if (focusable.length === 0) return;
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+
+  if (!editModal.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+    return;
+  }
+
+  if (event.key === 'Tab') {
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 });
 
@@ -302,10 +383,10 @@ editTaskForm.addEventListener('submit', async (event) => {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
       method: 'PUT',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ title, description, status })
+      body: JSON.stringify({ title, description, status }),
     });
 
     if (response.status === 401) {
@@ -320,18 +401,23 @@ editTaskForm.addEventListener('submit', async (event) => {
       return;
     }
 
-    closeEditModal();
     showMessage(data.message || 'Task updated successfully.', 'success');
     await loadTasks();
+    closeEditModal();
   } catch (error) {
     console.error('Error updating task:', error);
-    showMessage('Unable to connect to the server while updating the task.', 'error');
+    showMessage(
+      'Unable to connect to the server while updating the task.',
+      'error',
+    );
   }
 });
 
 // 5. Delete a task via DELETE /api/tasks/:id
 async function handleDeleteTask(task) {
-  const confirmed = window.confirm(`Are you sure you want to delete "${task.title}"?`);
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${task.title}"?`,
+  );
   if (!confirmed) {
     return;
   }
@@ -341,7 +427,7 @@ async function handleDeleteTask(task) {
   try {
     const response = await fetch(`${API_BASE_URL}/api/tasks/${task.id}`, {
       method: 'DELETE',
-      credentials: 'include'
+      credentials: 'include',
     });
 
     if (response.status === 401) {
@@ -360,7 +446,10 @@ async function handleDeleteTask(task) {
     await loadTasks();
   } catch (error) {
     console.error('Error deleting task:', error);
-    showMessage('Unable to connect to the server while deleting the task.', 'error');
+    showMessage(
+      'Unable to connect to the server while deleting the task.',
+      'error',
+    );
   }
 }
 
@@ -375,7 +464,7 @@ logoutBtn.addEventListener('click', async () => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/logout`, {
       method: 'POST',
-      credentials: 'include'
+      credentials: 'include',
     });
 
     const data = await response.json();

@@ -9,56 +9,64 @@ const db = require('./db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Hide the "X-Powered-By: Express" response header
+app.disable('x-powered-by');
+
 // Allow requests from the local Live Server: localhost, 127.0.0.1 or a
 // private LAN IP (192.168.x.x, 10.x.x.x, 172.16-31.x.x) on any http port.
 // The Live Server port and address can differ between computers, so do not
 // hardcode a single frontend origin.
-app.use(cors({
-  origin: (origin, callback) => {
-    // Non-browser clients (curl, Postman) send no Origin header
-    if (!origin) {
-      return callback(null, true);
-    }
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Non-browser clients (curl, Postman) send no Origin header
+      if (!origin) {
+        return callback(null, true);
+      }
 
-    let url;
-    try {
-      url = new URL(origin);
-    } catch (error) {
+      let url;
+      try {
+        url = new URL(origin);
+      } catch (error) {
+        return callback(null, false);
+      }
+
+      // localhost, 127.0.0.1 or a private-network IP address
+      const localHost =
+        /^(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
+
+      if (url.protocol === 'http:' && localHost.test(url.hostname)) {
+        return callback(null, true);
+      }
+
       return callback(null, false);
-    }
-
-    // localhost, 127.0.0.1 or a private-network IP address
-    const localHost = /^(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
-
-    if (url.protocol === 'http:' && localHost.test(url.hostname)) {
-      return callback(null, true);
-    }
-
-    return callback(null, false);
-  },
-  credentials: true
-}));
+    },
+    credentials: true,
+  }),
+);
 
 // 2. Parse incoming JSON request bodies
 app.use(express.json());
 
 // 3. Set up session cookies for authentication
-app.use(session({
-  secret: process.env.SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false
-  }
-}));
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+    },
+  }),
+);
 
 // Health-check route to confirm the backend is running
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
-    message: 'Student Task Manager backend is running.'
+    message: 'Student Task Manager backend is running.',
   });
 });
 
@@ -68,9 +76,13 @@ app.post('/api/register', async (req, res) => {
     const { name, email, password } = req.body || {};
 
     // Check that all required fields were sent as strings
-    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+    if (
+      typeof name !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string'
+    ) {
       return res.status(400).json({
-        message: 'Name, email, and password are required.'
+        message: 'Name, email, and password are required.',
       });
     }
 
@@ -80,7 +92,7 @@ app.post('/api/register', async (req, res) => {
 
     if (!cleanName || !cleanEmail || !password) {
       return res.status(400).json({
-        message: 'Name, email, and password are required.'
+        message: 'Name, email, and password are required.',
       });
     }
 
@@ -88,14 +100,14 @@ app.post('/api/register', async (req, res) => {
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailPattern.test(cleanEmail)) {
       return res.status(400).json({
-        message: 'Please enter a valid email address.'
+        message: 'Please enter a valid email address.',
       });
     }
 
     // Require a password of at least 8 characters
     if (password.length < 8) {
       return res.status(400).json({
-        message: 'Password must be at least 8 characters long.'
+        message: 'Password must be at least 8 characters long.',
       });
     }
 
@@ -106,7 +118,7 @@ app.post('/api/register', async (req, res) => {
 
     if (existingUser) {
       return res.status(409).json({
-        message: 'This email is already registered.'
+        message: 'This email is already registered.',
       });
     }
 
@@ -115,7 +127,9 @@ app.post('/api/register', async (req, res) => {
 
     // Insert the new user using a parameterized SQL query
     const result = db
-      .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
+      .prepare(
+        'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+      )
       .run(cleanName, cleanEmail, passwordHash);
 
     return res.status(201).json({
@@ -123,13 +137,13 @@ app.post('/api/register', async (req, res) => {
       user: {
         id: result.lastInsertRowid,
         name: cleanName,
-        email: cleanEmail
-      }
+        email: cleanEmail,
+      },
     });
   } catch (error) {
     console.error('Error registering user:', error);
     return res.status(500).json({
-      message: 'Server error while registering user.'
+      message: 'Server error while registering user.',
     });
   }
 });
@@ -142,7 +156,7 @@ app.post('/api/login', async (req, res) => {
     // Check that email and password were sent as strings
     if (typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({
-        message: 'Email and password are required.'
+        message: 'Email and password are required.',
       });
     }
 
@@ -151,18 +165,20 @@ app.post('/api/login', async (req, res) => {
 
     if (!cleanEmail || !password) {
       return res.status(400).json({
-        message: 'Email and password are required.'
+        message: 'Email and password are required.',
       });
     }
 
     // Look up the user by email using a parameterized SQL query
     const user = db
-      .prepare('SELECT id, name, email, password_hash FROM users WHERE email = ?')
+      .prepare(
+        'SELECT id, name, email, password_hash FROM users WHERE email = ?',
+      )
       .get(cleanEmail);
 
     if (!user) {
       return res.status(401).json({
-        message: 'Invalid email or password.'
+        message: 'Invalid email or password.',
       });
     }
 
@@ -171,7 +187,7 @@ app.post('/api/login', async (req, res) => {
 
     if (!isPasswordValid) {
       return res.status(401).json({
-        message: 'Invalid email or password.'
+        message: 'Invalid email or password.',
       });
     }
 
@@ -180,7 +196,7 @@ app.post('/api/login', async (req, res) => {
       if (err) {
         console.error('Error regenerating session:', err);
         return res.status(500).json({
-          message: 'Server error while logging in.'
+          message: 'Server error while logging in.',
         });
       }
 
@@ -191,7 +207,7 @@ app.post('/api/login', async (req, res) => {
         if (saveErr) {
           console.error('Error saving session:', saveErr);
           return res.status(500).json({
-            message: 'Server error while logging in.'
+            message: 'Server error while logging in.',
           });
         }
 
@@ -200,15 +216,15 @@ app.post('/api/login', async (req, res) => {
           user: {
             id: user.id,
             name: user.name,
-            email: user.email
-          }
+            email: user.email,
+          },
         });
       });
     });
   } catch (error) {
     console.error('Error logging in user:', error);
     return res.status(500).json({
-      message: 'Server error while logging in.'
+      message: 'Server error while logging in.',
     });
   }
 });
@@ -219,7 +235,7 @@ app.get('/api/me', (req, res) => {
     // Check if the user has an active session
     if (!req.session.userId) {
       return res.status(401).json({
-        message: 'Not authenticated. Please log in.'
+        message: 'Not authenticated. Please log in.',
       });
     }
 
@@ -236,7 +252,7 @@ app.get('/api/me', (req, res) => {
         }
 
         return res.status(401).json({
-          message: 'Not authenticated. Please log in.'
+          message: 'Not authenticated. Please log in.',
         });
       });
     }
@@ -246,13 +262,13 @@ app.get('/api/me', (req, res) => {
       user: {
         id: user.id,
         name: user.name,
-        email: user.email
-      }
+        email: user.email,
+      },
     });
   } catch (error) {
     console.error('Error getting current user:', error);
     return res.status(500).json({
-      message: 'Server error while checking session.'
+      message: 'Server error while checking session.',
     });
   }
 });
@@ -264,7 +280,7 @@ app.post('/api/logout', (req, res) => {
     if (err) {
       console.error('Error destroying session:', err);
       return res.status(500).json({
-        message: 'Server error while logging out.'
+        message: 'Server error while logging out.',
       });
     }
 
@@ -272,11 +288,11 @@ app.post('/api/logout', (req, res) => {
     res.clearCookie('connect.sid', {
       httpOnly: true,
       sameSite: 'lax',
-      secure: false
+      secure: false,
     });
 
     return res.status(200).json({
-      message: 'Logout successful.'
+      message: 'Logout successful.',
     });
   });
 });
@@ -293,15 +309,19 @@ function validateTaskInput(item) {
     return { error: 'Task title is required.' };
   }
 
-  if (description !== undefined && description !== null && typeof description !== 'string') {
+  if (
+    description !== undefined &&
+    description !== null &&
+    typeof description !== 'string'
+  ) {
     return { error: 'Task description must be text.' };
   }
 
   return {
     task: {
       title: title.trim(),
-      description: typeof description === 'string' ? description.trim() : ''
-    }
+      description: typeof description === 'string' ? description.trim() : '',
+    },
   };
 }
 
@@ -311,7 +331,7 @@ app.post('/api/tasks', (req, res) => {
     // Check if the user is logged in
     if (!req.session.userId) {
       return res.status(401).json({
-        message: 'Not authenticated. Please log in.'
+        message: 'Not authenticated. Please log in.',
       });
     }
 
@@ -321,17 +341,17 @@ app.post('/api/tasks', (req, res) => {
 
     // Prepare parameterized SQL statements once
     const insertTask = db.prepare(
-      'INSERT INTO tasks (user_id, title, description) VALUES (?, ?, ?)'
+      'INSERT INTO tasks (user_id, title, description) VALUES (?, ?, ?)',
     );
     const selectTask = db.prepare(
-      'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ?'
+      'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ?',
     );
 
     // Case 1: Multiple tasks sent as { tasks: [...] }
     if (body.tasks !== undefined) {
       if (!Array.isArray(body.tasks) || body.tasks.length === 0) {
         return res.status(400).json({
-          message: 'Please provide a non-empty tasks array.'
+          message: 'Please provide a non-empty tasks array.',
         });
       }
 
@@ -362,7 +382,7 @@ app.post('/api/tasks', (req, res) => {
 
       return res.status(201).json({
         message: 'Tasks created successfully.',
-        tasks: createdTasks
+        tasks: createdTasks,
       });
     }
 
@@ -375,18 +395,18 @@ app.post('/api/tasks', (req, res) => {
     const result = insertTask.run(
       userId,
       validation.task.title,
-      validation.task.description
+      validation.task.description,
     );
     const newTask = selectTask.get(result.lastInsertRowid);
 
     return res.status(201).json({
       message: 'Task created successfully.',
-      task: newTask
+      task: newTask,
     });
   } catch (error) {
     console.error('Error creating task:', error);
     return res.status(500).json({
-      message: 'Server error while creating task.'
+      message: 'Server error while creating task.',
     });
   }
 });
@@ -397,14 +417,14 @@ app.get('/api/tasks', (req, res) => {
     // Check if the user is logged in
     if (!req.session.userId) {
       return res.status(401).json({
-        message: 'Not authenticated. Please log in.'
+        message: 'Not authenticated. Please log in.',
       });
     }
 
     // Fetch only tasks owned by the logged-in user, sorted newest first
     const tasks = db
       .prepare(
-        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC'
+        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE user_id = ? ORDER BY created_at DESC, id DESC',
       )
       .all(req.session.userId);
 
@@ -413,7 +433,7 @@ app.get('/api/tasks', (req, res) => {
   } catch (error) {
     console.error('Error retrieving tasks:', error);
     return res.status(500).json({
-      message: 'Server error while retrieving tasks.'
+      message: 'Server error while retrieving tasks.',
     });
   }
 });
@@ -424,7 +444,7 @@ app.put('/api/tasks/:id', (req, res) => {
     // Check if the user is logged in
     if (!req.session.userId) {
       return res.status(401).json({
-        message: 'Not authenticated. Please log in.'
+        message: 'Not authenticated. Please log in.',
       });
     }
 
@@ -432,7 +452,7 @@ app.put('/api/tasks/:id', (req, res) => {
     const taskId = Number(req.params.id);
     if (!Number.isInteger(taskId) || taskId <= 0) {
       return res.status(400).json({
-        message: 'Task ID must be a valid positive integer.'
+        message: 'Task ID must be a valid positive integer.',
       });
     }
 
@@ -447,9 +467,12 @@ app.put('/api/tasks/:id', (req, res) => {
     // Validate that status is one of the three allowed values
     const allowedStatuses = ['Pending', 'In Progress', 'Completed'];
     const rawStatus = body.status;
-    if (typeof rawStatus !== 'string' || !allowedStatuses.includes(rawStatus.trim())) {
+    if (
+      typeof rawStatus !== 'string' ||
+      !allowedStatuses.includes(rawStatus.trim())
+    ) {
       return res.status(400).json({
-        message: "Status must be 'Pending', 'In Progress', or 'Completed'."
+        message: "Status must be 'Pending', 'In Progress', or 'Completed'.",
       });
     }
 
@@ -461,32 +484,32 @@ app.put('/api/tasks/:id', (req, res) => {
     // Update only if both the task ID and owner user_id match
     const result = db
       .prepare(
-        'UPDATE tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?'
+        'UPDATE tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?',
       )
       .run(cleanTitle, cleanDescription, cleanStatus, taskId, userId);
 
     // If no row was updated, the task does not exist or belongs to another user
     if (result.changes === 0) {
       return res.status(404).json({
-        message: 'Task not found.'
+        message: 'Task not found.',
       });
     }
 
     // Fetch and return the updated task
     const updatedTask = db
       .prepare(
-        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ? AND user_id = ?'
+        'SELECT id, user_id, title, description, status, created_at FROM tasks WHERE id = ? AND user_id = ?',
       )
       .get(taskId, userId);
 
     return res.status(200).json({
       message: 'Task updated successfully.',
-      task: updatedTask
+      task: updatedTask,
     });
   } catch (error) {
     console.error('Error updating task:', error);
     return res.status(500).json({
-      message: 'Server error while updating task.'
+      message: 'Server error while updating task.',
     });
   }
 });
@@ -497,7 +520,7 @@ app.delete('/api/tasks/:id', (req, res) => {
     // Check if the user is logged in
     if (!req.session.userId) {
       return res.status(401).json({
-        message: 'Not authenticated. Please log in.'
+        message: 'Not authenticated. Please log in.',
       });
     }
 
@@ -505,7 +528,7 @@ app.delete('/api/tasks/:id', (req, res) => {
     const taskId = Number(req.params.id);
     if (!Number.isInteger(taskId) || taskId <= 0) {
       return res.status(400).json({
-        message: 'Task ID must be a valid positive integer.'
+        message: 'Task ID must be a valid positive integer.',
       });
     }
 
@@ -517,22 +540,40 @@ app.delete('/api/tasks/:id', (req, res) => {
     // If no row was deleted, the task does not exist or belongs to another user
     if (result.changes === 0) {
       return res.status(404).json({
-        message: 'Task not found.'
+        message: 'Task not found.',
       });
     }
 
     return res.status(200).json({
-      message: 'Task deleted successfully.'
+      message: 'Task deleted successfully.',
     });
   } catch (error) {
     console.error('Error deleting task:', error);
     return res.status(500).json({
-      message: 'Server error while deleting task.'
+      message: 'Server error while deleting task.',
     });
   }
 });
 
+// Return a JSON 404 for any /api/* route that didn't match above
+app.use('/api', (req, res) => {
+  return res.status(404).json({
+    message: 'Not found.',
+  });
+});
+
 // Start the server
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
+});
+
+// Handle startup failures (e.g. the port is already in use)
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(
+      `Port ${PORT} is already in use. Set a different PORT in .env or free up ${PORT}.`,
+    );
+    process.exit(1);
+  }
+  throw err;
 });

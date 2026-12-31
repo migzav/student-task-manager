@@ -42,7 +42,7 @@
       <div id="auth-message" class="message hidden" role="status" aria-live="polite"></div>
 
       <!-- Login Form -->
-      <form id="login-form" class="auth-form" novalidate>
+      <form id="login-form" class="auth-form" role="tabpanel" aria-labelledby="show-login-btn" tabindex="0">
         <div class="form-group">
           <label for="login-email">Email Address</label>
           <input
@@ -73,7 +73,7 @@
       </form>
 
       <!-- Registration Form -->
-      <form id="register-form" class="auth-form hidden" novalidate>
+      <form id="register-form" class="auth-form hidden" role="tabpanel" aria-labelledby="show-register-btn" tabindex="0">
         <div class="form-group">
           <label for="register-name">Full Name</label>
           <input
