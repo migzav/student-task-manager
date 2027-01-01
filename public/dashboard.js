@@ -3,34 +3,51 @@ const API_HOST = window.location.hostname || 'localhost';
 const PORT = 3333;
 const API_BASE_URL = `http://${API_HOST}:${PORT}`;
 
-// Grab elements from public/dashboard.html using their exact IDs
-const userNameEl = document.getElementById('user-name');
-const logoutBtn = document.getElementById('logout-btn');
-const dashboardMessage = document.getElementById('dashboard-message');
+const elements = {
+  topbar: {
+    username: getElementById('user-name'),
+    logoutButton: getElementById('logout-btn'),
+  },
+  dashboardMessage: getElementById('dashboard-message'),
+  summary: {
+    totalCount: getElementById('total-count'),
+    pendingCount: getElementById('pending-count'),
+    inProgressCount: getElementById('in-progress-count'),
+    completedCount: getElementById('completed-count'),
+    overdueCount: getElementById('overdue-count'),
+    highPriorityCount: getElementById('high-priority-count'),
+  },
+  addNewTask: {
+    addTaskForm: getElementById('add-task-form'),
+    taskTitleInput: getElementById('task-title'),
+    taskDescriptionInput: getElementById('task-description'),
+  },
+  tasksHeader: {
+    searchInput: getElementById('search-input'),
+    statusDropdown: getElementById('status-filter'),
+    priorityDropdown: getElementById('priority-filter'),
+    sortByDropdown: getElementById('sort-select'),
+  },
+  taskList: getElementById('task-list'),
+  taskListEmptyState: getElementById('empty-state'),
+  editTask: {
+    modal: getElementById('edit-modal'),
+    form: getElementById('edit-task-form'),
+    idInput: getElementById('edit-task-id'),
+    titleInput: getElementById('edit-task-title'),
+    descriptionInput: getElementById('edit-task-description'),
+    statusDropdown: getElementById('edit-task-status'),
+    cancelButton: getElementById('cancel-edit-btn'),
+  },
+};
 
-const totalCountEl = document.getElementById('total-count');
-const pendingCountEl = document.getElementById('pending-count');
-const inProgressCountEl = document.getElementById('in-progress-count');
-const completedCountEl = document.getElementById('completed-count');
-
-const addTaskForm = document.getElementById('add-task-form');
-const taskTitleInput = document.getElementById('task-title');
-const taskDescriptionInput = document.getElementById('task-description');
-
-const searchInput = document.getElementById('search-input');
-const statusFilter = document.getElementById('status-filter');
-const emptyState = document.getElementById('empty-state');
-const taskList = document.getElementById('task-list');
-
-const editModal = document.getElementById('edit-modal');
-const editTaskForm = document.getElementById('edit-task-form');
-const editTaskIdInput = document.getElementById('edit-task-id');
-const editTaskTitleInput = document.getElementById('edit-task-title');
-const editTaskDescriptionInput = document.getElementById(
-  'edit-task-description',
-);
-const editTaskStatusSelect = document.getElementById('edit-task-status');
-const cancelEditBtn = document.getElementById('cancel-edit-btn');
+function getElementById(elementId) {
+  const element = document.getElementById(elementId);
+  if (!element) {
+    throw new Error(`Element with ID ${elementId} not found.`);
+  }
+  return element;
+}
 
 let lastFocusedElement = null;
 
@@ -39,13 +56,13 @@ let allTasks = [];
 
 // Show a success or error banner inside #dashboard-message
 function showMessage(text, type) {
-  dashboardMessage.textContent = text;
-  dashboardMessage.className = `message ${type === 'success' ? 'message-success' : 'message-error'}`;
+  elements.dashboardMessage.textContent = text;
+  elements.dashboardMessage.className = `message ${type === 'success' ? 'message-success' : 'message-error'}`;
 }
 
 function clearMessage() {
-  dashboardMessage.textContent = '';
-  dashboardMessage.className = 'message hidden';
+  elements.dashboardMessage.textContent = '';
+  elements.dashboardMessage.className = 'message hidden';
 }
 
 // Return the matching CSS classes for each valid task status
@@ -80,16 +97,19 @@ function updateSummaryCounts() {
     (task) => task.status === 'Completed',
   ).length;
 
-  totalCountEl.textContent = String(total);
-  pendingCountEl.textContent = String(pending);
-  inProgressCountEl.textContent = String(inProgress);
-  completedCountEl.textContent = String(completed);
+  const taskCounters = elements.summary;
+  taskCounters.totalCount.textContent = String(total);
+  taskCounters.pendingCount.textContent = String(pending);
+  taskCounters.inProgressCount.textContent = String(inProgress);
+  taskCounters.completedCount.textContent = String(completed);
 }
 
 // Render tasks using safe DOM methods (createElement + textContent)
 function renderTasks() {
-  const searchTerm = searchInput.value.trim().toLowerCase();
-  const selectedStatus = statusFilter.value;
+  const searchTerm = elements.tasksHeader.searchInput.value
+    .trim()
+    .toLowerCase();
+  const selectedStatus = elements.tasksHeader.statusDropdown.value;
 
   const filteredTasks = allTasks.filter((task) => {
     const matchesStatus =
@@ -104,18 +124,18 @@ function renderTasks() {
     return matchesStatus && matchesSearch;
   });
 
-  taskList.replaceChildren();
+  elements.taskList.replaceChildren();
 
   if (filteredTasks.length === 0) {
-    emptyState.textContent =
+    elements.taskListEmptyState.textContent =
       allTasks.length === 0
         ? 'No tasks to show yet. Add your first task!'
         : 'No tasks match your search or filter.';
-    emptyState.classList.remove('hidden');
+    elements.taskListEmptyState.classList.remove('hidden');
     return;
   }
 
-  emptyState.classList.add('hidden');
+  elements.taskListEmptyState.classList.add('hidden');
 
   for (const task of filteredTasks) {
     const statusClasses = getStatusClasses(task.status);
@@ -177,7 +197,7 @@ function renderTasks() {
     footer.append(dateEl, actionsEl);
     card.appendChild(footer);
 
-    taskList.appendChild(card);
+    elements.taskList.appendChild(card);
   }
 }
 
@@ -195,7 +215,7 @@ async function checkSession() {
     }
 
     const data = await response.json();
-    userNameEl.textContent = data.user.name;
+    elements.topbar.username.textContent = data.user.name;
     return true;
   } catch (error) {
     console.error('Session check error:', error);
@@ -234,12 +254,12 @@ async function loadTasks() {
 }
 
 // 3. Add a new task via POST /api/tasks
-addTaskForm.addEventListener('submit', async (event) => {
+elements.addNewTask.addTaskForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessage();
 
-  const title = taskTitleInput.value.trim();
-  const description = taskDescriptionInput.value.trim();
+  const title = elements.addNewTask.taskTitleInput.value.trim();
+  const description = elements.addNewTask.taskDescriptionInput.value.trim();
 
   if (!title) {
     showMessage('Please enter a task title.', 'error');
@@ -268,7 +288,7 @@ addTaskForm.addEventListener('submit', async (event) => {
       return;
     }
 
-    addTaskForm.reset();
+    elements.addNewTask.addTaskForm.reset();
     showMessage(data.message || 'Task added successfully.', 'success');
     await loadTasks();
   } catch (error) {
@@ -284,21 +304,21 @@ addTaskForm.addEventListener('submit', async (event) => {
 function openEditModal(task) {
   lastFocusedElement = document.activeElement;
 
-  editTaskIdInput.value = task.id;
-  editTaskTitleInput.value = task.title;
-  editTaskDescriptionInput.value = task.description || '';
-  editTaskStatusSelect.value = task.status;
-  editModal.classList.remove('hidden');
+  elements.editTask.idInput.value = task.id;
+  elements.editTask.titleInput.value = task.title;
+  elements.editTask.descriptionInput.value = task.description || '';
+  elements.editTask.statusDropdown.value = task.status;
+  elements.editTask.modal.classList.remove('hidden');
 
-  editTaskTitleInput.focus();
+  element.editTasks.titleInput.focus();
 }
 
 function closeEditModal() {
   // Capture the edited task ID before reset() clears the hidden input
-  const editedTaskId = editTaskIdInput.value;
+  const editedTaskId = elements.editTask.idInput.value;
 
-  editModal.classList.add('hidden');
-  editTaskForm.reset();
+  elements.editTask.modal.classList.add('hidden');
+  elements.editTask.form.reset();
 
   // Restore focus to the element that opened the modal, but only if it is
   // still in the document (a successful save re-renders the task list, which
@@ -314,7 +334,7 @@ function closeEditModal() {
   // The stored element was detached: re-focus the Edit button of the task
   // that was just edited, or the search input as a stable fallback.
   if (editedTaskId) {
-    const refreshedEditBtn = taskList.querySelector(
+    const refreshedEditBtn = elements.taskList.querySelector(
       `button[data-task-id="${editedTaskId}"]`,
     );
     if (refreshedEditBtn) {
@@ -323,24 +343,24 @@ function closeEditModal() {
     }
   }
 
-  searchInput.focus();
+  elements.tasksHeader.searchInput.focus();
 }
 
-cancelEditBtn.addEventListener('click', closeEditModal);
+elements.editTask.cancelButton.addEventListener('click', closeEditModal);
 
-editModal.addEventListener('click', (event) => {
-  if (event.target === editModal) {
+elements.editTask.modal.addEventListener('click', (event) => {
+  if (event.target === elements.editTask.modal) {
     closeEditModal();
   }
 });
 
-editModal.addEventListener('keydown', (event) => {
+elements.editTask.modal.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     closeEditModal();
     return;
   }
 
-  const focusable = editModal.querySelectorAll(
+  const focusable = elements.editTask.modal.querySelectorAll(
     'button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])',
   );
   if (focusable.length === 0) return;
@@ -348,7 +368,7 @@ editModal.addEventListener('keydown', (event) => {
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
 
-  if (!editModal.contains(document.activeElement)) {
+  if (!elements.editTask.modal.contains(document.activeElement)) {
     event.preventDefault();
     first.focus();
     return;
@@ -365,14 +385,14 @@ editModal.addEventListener('keydown', (event) => {
   }
 });
 
-editTaskForm.addEventListener('submit', async (event) => {
+elements.editTask.form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessage();
 
-  const taskId = editTaskIdInput.value;
-  const title = editTaskTitleInput.value.trim();
-  const description = editTaskDescriptionInput.value.trim();
-  const status = editTaskStatusSelect.value;
+  const taskId = elements.editTask.idInput.value;
+  const title = elements.editTask.titleInput.value.trim();
+  const description = elements.editTask.descriptionInput.value.trim();
+  const status = elements.editTask.statusDropdown.value;
 
   if (!title) {
     showMessage('Task title cannot be empty.', 'error');
@@ -454,11 +474,11 @@ async function handleDeleteTask(task) {
 }
 
 // 6. Search and status filter listeners
-searchInput.addEventListener('input', renderTasks);
-statusFilter.addEventListener('change', renderTasks);
+elements.tasksHeader.searchInput.addEventListener('input', renderTasks);
+elements.tasksHeader.statusDropdown.addEventListener('change', renderTasks);
 
 // 7. Logout via POST /api/logout
-logoutBtn.addEventListener('click', async () => {
+elements.topbar.logoutButton.addEventListener('click', async () => {
   clearMessage();
 
   try {
