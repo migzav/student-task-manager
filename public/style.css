@@ -1,3 +1,24 @@
+/* ==========================================================================
+   Student Task Manager — Stylesheet
+   --------------------------------------------------------------------------
+   Table of contents:
+     1. Design Tokens
+     2. Reset & Base
+     3. Shared Components (cards, buttons, forms, messages)
+     4. Auth Page (index.html)
+     5. Dashboard — Top Bar
+     6. Dashboard — Layout
+     7. Dashboard — Summary Cards
+     8. Dashboard — Task Controls (toolbar)
+     9. Dashboard — Task List & Cards
+    10. Edit Modal
+    11. Responsive Breakpoints
+   ========================================================================== */
+
+/* ==========================================================================
+   1. Design Tokens
+   ========================================================================== */
+
 :root {
   --bg-page: #f4f7fb;
   --bg-card: #ffffff;
@@ -22,6 +43,10 @@
   --radius: 12px;
 }
 
+/* ==========================================================================
+   2. Reset & Base
+   ========================================================================== */
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -29,17 +54,23 @@
 }
 
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
   background-color: var(--bg-page);
   color: var(--text-main);
   line-height: 1.5;
   min-height: 100vh;
 }
 
+/* Utility: hide/show elements from JS */
 .hidden {
   display: none !important;
 }
 
+/* Utility: visually hidden but readable by screen readers */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -49,6 +80,7 @@ body {
   white-space: nowrap;
 }
 
+/* Utility: centered page wrapper with max width */
 .container {
   width: 100%;
   max-width: 1120px;
@@ -56,6 +88,11 @@ body {
   padding: 0 20px;
 }
 
+/* ==========================================================================
+   3. Shared Components
+   ========================================================================== */
+
+/* Card surface used by every panel on both pages */
 .card {
   background-color: var(--bg-card);
   border: 1px solid var(--border);
@@ -63,65 +100,7 @@ body {
   box-shadow: var(--shadow);
 }
 
-.brand-badge {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--primary);
-  background-color: #eff6ff;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
-
-/* Forms & Inputs */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 16px;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-input,
-textarea,
-select {
-  width: 100%;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 0.95rem;
-  color: var(--text-main);
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-textarea {
-  resize: vertical;
-}
-
-/* Buttons */
+/* --- Buttons --- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -133,7 +112,10 @@ textarea {
   border-radius: 8px;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .btn-full {
@@ -176,7 +158,58 @@ textarea {
   font-size: 0.85rem;
 }
 
-/* Feedback Messages */
+/* --- Forms & Inputs --- */
+label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* Vertical label-over-field stack */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+/* Two fields side by side (priority + due date); row spacing comes from
+   .form-group's margin-bottom, so only the column gap is needed here */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+/* --- Feedback Messages --- */
 .message {
   padding: 12px 14px;
   border-radius: 8px;
@@ -198,7 +231,10 @@ textarea {
   border-color: #fecaca;
 }
 
-/* Auth Page (index.html) */
+/* ==========================================================================
+   4. Auth Page (index.html)
+   ========================================================================== */
+
 .auth-page {
   display: flex;
   align-items: center;
@@ -230,6 +266,7 @@ textarea {
   color: var(--text-muted);
 }
 
+/* Login / Register segmented tabs */
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -250,7 +287,9 @@ textarea {
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .tab-btn.active {
@@ -259,7 +298,10 @@ textarea {
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
-/* Dashboard Page (dashboard.html) */
+/* ==========================================================================
+   5. Dashboard — Top Bar
+   ========================================================================== */
+
 .topbar {
   background-color: var(--bg-card);
   border-bottom: 1px solid var(--border);
@@ -277,6 +319,18 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.brand-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+  background-color: #eff6ff;
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 
 .topbar-title {
@@ -298,12 +352,37 @@ textarea {
   color: var(--text-main);
 }
 
+/* ==========================================================================
+   6. Dashboard — Layout
+   ========================================================================== */
+
 .dashboard-main {
   padding-top: 28px;
   padding-bottom: 40px;
 }
 
-/* Summary Cards */
+/* Add-task sidebar (340px) + tasks panel (fluid) */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.add-task-section,
+.tasks-section {
+  padding: 24px;
+}
+
+.section-title {
+  font-size: 1.15rem;
+  margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   7. Dashboard — Summary Cards
+   ========================================================================== */
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -311,6 +390,7 @@ textarea {
   margin-bottom: 24px;
 }
 
+/* Base card look; the modifier classes below only change the top accent */
 .summary-card {
   padding: 18px 20px;
   border-top: 4px solid var(--primary);
@@ -329,11 +409,11 @@ textarea {
 }
 
 .summary-overdue {
-  border-top-color: var(--danger-accent, var(--danger));
+  border-top-color: var(--danger);
 }
 
 .summary-high-priority {
-  border-top-color: var(--warning-accent, var(--warning-accent));
+  border-top-color: var(--warning-accent);
 }
 
 .summary-label {
@@ -349,24 +429,11 @@ textarea {
   color: var(--text-main);
 }
 
-/* Main Dashboard Columns */
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 24px;
-  align-items: start;
-}
+/* ==========================================================================
+   8. Dashboard — Task Controls (toolbar)
+   ========================================================================== */
 
-.add-task-section,
-.tasks-section {
-  padding: 24px;
-}
-
-.section-title {
-  font-size: 1.15rem;
-  margin-bottom: 16px;
-}
-
+/* Title + toolbar + divider, stacked above the task list */
 .tasks-header {
   display: flex;
   flex-direction: column;
@@ -378,12 +445,73 @@ textarea {
   margin-bottom: 0;
 }
 
-.task-controls {
-  display: grid;
-  grid-template-columns: 1fr 190px;
-  gap: 12px;
+/* Filled count next to the "My Tasks" title, e.g. "· 2 of 8 shown" */
+.shown-count {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
+/* Tinted panel grouping search + filters + sort */
+.task-controls {
+  display: flex;
+  align-items: flex-end; /* labels on top → inputs align at the bottom */
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+/* One label + one field per column; min-width:0 lets flex items
+   shrink instead of overflowing the toolbar */
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.search-group {
+  flex: 1.6;
+  position: relative; /* anchor for the absolutely positioned icon */
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  bottom: 11px; /* aligns with the input, not the label */
+  width: 16px;
+  height: 16px;
+  stroke: #94a3b8;
+  pointer-events: none; /* clicks pass through to the input */
+}
+
+.search-group input {
+  padding-left: 34px; /* room for the icon */
+}
+
+/* Small uppercase label above each toolbar field */
+.ctl-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Line separating the controls from the task list */
+.controls-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0 0;
+}
+
+/* ==========================================================================
+   9. Dashboard — Task List & Cards
+   ========================================================================== */
+
+/* Dashed placeholder shown when there are no tasks */
 .empty-state {
   text-align: center;
   color: var(--text-muted);
@@ -392,13 +520,13 @@ textarea {
   border-radius: 10px;
 }
 
-/* Task List & Task Cards */
 .task-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/* Left accent color reflects status (default = pending) */
 .task-card {
   border: 1px solid var(--border);
   border-left: 4px solid var(--pending-accent);
@@ -457,7 +585,7 @@ textarea {
   gap: 8px;
 }
 
-/* Status Badges */
+/* --- Status Badges --- */
 .status-badge {
   display: inline-block;
   padding: 4px 10px;
@@ -482,7 +610,11 @@ textarea {
   color: var(--completed-text);
 }
 
-/* Edit Modal */
+/* ==========================================================================
+   10. Edit Modal
+   ========================================================================== */
+
+/* Dark overlay; the modal itself is centered inside */
 .modal {
   position: fixed;
   inset: 0;
@@ -507,7 +639,11 @@ textarea {
   margin-top: 8px;
 }
 
-/* Responsive Breakpoints */
+/* ==========================================================================
+   11. Responsive Breakpoints
+   ========================================================================== */
+
+/* Tablet: summary 6→2 cols, dashboard columns stack, toolbar wraps */
 @media (max-width: 900px) {
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -516,8 +652,23 @@ textarea {
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
+
+  .task-controls {
+    flex-wrap: wrap;
+  }
+
+  /* Search takes a full row; the three selects share the next */
+  .search-group {
+    flex: 1 1 100%;
+  }
+
+  /* Basis 0 → the three selects divide the row evenly */
+  .control-group {
+    flex: 1 1 0;
+  }
 }
 
+/* Phone: everything stacks */
 @media (max-width: 600px) {
   .auth-card {
     padding: 24px 18px;
@@ -544,7 +695,13 @@ textarea {
   }
 
   .task-controls {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Undo the 900px full-row basis — in column mode it would be meaningless */
+  .search-group {
+    flex: 1 1 auto;
   }
 
   .add-task-section,

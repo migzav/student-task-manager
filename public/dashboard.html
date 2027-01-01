@@ -126,22 +126,32 @@
         <!-- Task List & Controls Section -->
         <section class="card tasks-section" aria-labelledby="tasks-heading">
           <div class="tasks-header">
-            <h2 id="tasks-heading" class="section-title">My Tasks</h2>
+            <h2 id="tasks-heading" class="section-title">
+              My Tasks <span id="shown-count" class="shown-count"></span>
+            </h2>
 
             <div class="task-controls">
-              <div class="control-group">
-                <label for="search-input" class="sr-only">Search tasks</label>
+              <div class="control-group search-group">
+                <label for="search-input" class="ctl-label">Search</label>
+                <svg
+                  class="search-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="21" y1="21" x2="16.5" y2="16.5" />
+                </svg>
                 <input
                   type="search"
                   id="search-input"
-                  placeholder="Search tasks by title or description..."
+                  placeholder="Search tasks..."
                 />
               </div>
 
               <div class="control-group">
-                <label for="status-filter" class="sr-only"
-                  >Filter by status</label
-                >
+                <label for="status-filter" class="ctl-label">Status</label>
                 <select id="status-filter">
                   <option value="All">All Statuses</option>
                   <option value="Pending">Pending</option>
@@ -151,9 +161,7 @@
               </div>
 
               <div class="control-group">
-                <label for="priority-filter" class="sr-only"
-                  >Filter by priority</label
-                >
+                <label for="priority-filter" class="ctl-label">Priority</label>
                 <select id="priority-filter">
                   <option value="All">All Priorities</option>
                   <option value="High">High</option>
@@ -163,14 +171,16 @@
               </div>
 
               <div class="control-group">
-                <label for="sort-select" class="sr-only">Sort tasks</label>
+                <label for="sort-select" class="ctl-label">Sort by</label>
                 <select id="sort-select">
-                  <option value="due-date">Sort: Due Date</option>
-                  <option value="priority">Sort: Priority</option>
-                  <option value="title">Sort: Title</option>
+                  <option value="due-date">Due Date</option>
+                  <option value="priority">Priority</option>
+                  <option value="title">Title</option>
                 </select>
               </div>
             </div>
+
+            <hr class="controls-divider" />
           </div>
 
           <p id="empty-state" class="empty-state">
