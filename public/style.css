@@ -17,6 +17,7 @@
   --completed-bg: #dcfce7;
   --completed-text: #166534;
   --completed-accent: #22c55e;
+  --warning-accent: #d97706;
   --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
   --radius: 12px;
 }
@@ -80,6 +81,12 @@ body {
   flex-direction: column;
   gap: 6px;
   margin-bottom: 16px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
 }
 
 label {
@@ -299,7 +306,7 @@ textarea {
 /* Summary Cards */
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -319,6 +326,14 @@ textarea {
 
 .summary-completed {
   border-top-color: var(--completed-accent);
+}
+
+.summary-overdue {
+  border-top-color: var(--danger-accent, var(--danger));
+}
+
+.summary-high-priority {
+  border-top-color: var(--warning-accent, var(--warning-accent));
 }
 
 .summary-label {
