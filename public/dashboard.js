@@ -38,7 +38,9 @@ const elements = {
     priorityDropdown: getElementById('priority-filter'),
     sortDropdown: getElementById('sort-select'),
   },
+
   taskList: getElementById('task-list'),
+  shownCount: getElementById('shown-count'),
   taskListEmptyState: getElementById('empty-state'),
 
   editTask: {
@@ -135,10 +137,13 @@ function renderTasks() {
     .trim()
     .toLowerCase();
   const selectedStatus = elements.tasksHeader.statusDropdown.value;
+  const selectedPriority = elements.tasksHeader.priorityDropdown.value;
 
   const filteredTasks = allTasks.filter((task) => {
     const matchesStatus =
       selectedStatus === 'All' || task.status === selectedStatus;
+    const matchesPriority =
+      selectedPriority === 'All' || task.priority === selectedPriority;
     const titleText = (task.title || '').toLowerCase();
     const descText = (task.description || '').toLowerCase();
     const matchesSearch =
@@ -146,8 +151,28 @@ function renderTasks() {
       titleText.includes(searchTerm) ||
       descText.includes(searchTerm);
 
-    return matchesStatus && matchesSearch;
+    return matchesStatus && matchesSearch && matchesPriority;
   });
+
+  const sortMode = elements.tasksHeader.sortDropdown.value;
+
+  if (sortMode === 'due-date') {
+    filteredTasks.sort((a, b) => {
+      // Tasks without a due date always go last
+      if (!a.due_date && !b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date < b.due_date ? -1 : 1; // string compare, same trick as isOverdue
+    });
+  } else if (sortMode === 'priority') {
+    const rank = { High: 0, Medium: 1, Low: 2 };
+    filteredTasks.sort((a, b) => rank[a.priority] - rank[b.priority]);
+  } else if (sortMode === 'title') {
+    filteredTasks.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  const shown = filteredTasks.length;
+  elements.shownCount.textContent = `${shown} ${shown === 1 ? 'task' : 'tasks'}`;
 
   elements.taskList.replaceChildren();
 
@@ -544,9 +569,11 @@ async function handleDeleteTask(task) {
   }
 }
 
-// 6. Search and status filter listeners
+// 6. Search, status filter and sort listeners
 elements.tasksHeader.searchInput.addEventListener('input', renderTasks);
 elements.tasksHeader.statusDropdown.addEventListener('change', renderTasks);
+elements.tasksHeader.priorityDropdown.addEventListener('change', renderTasks);
+elements.tasksHeader.sortDropdown.addEventListener('change', renderTasks);
 
 // 7. Logout via POST /api/logout
 elements.topbar.logoutButton.addEventListener('click', async () => {
