@@ -480,7 +480,7 @@ textarea {
 .search-icon {
   position: absolute;
   left: 10px;
-  bottom: 11px; /* aligns with the input, not the label */
+  bottom: 15px; /* aligns with the input, not the label */
   width: 16px;
   height: 16px;
   stroke: #94a3b8;
@@ -575,6 +575,12 @@ textarea {
   border-top: 1px solid #f1f5f9;
 }
 
+.task-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .task-date {
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -583,6 +589,18 @@ textarea {
 .task-actions {
   display: flex;
   gap: 8px;
+}
+
+.task-overdue {
+  background-color: #fef2f2;
+  border-top-color: #fecaca;
+  border-right-color: #fecaca;
+  border-bottom-color: #fecaca;
+}
+
+.task-overdue .task-due {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* --- Status Badges --- */

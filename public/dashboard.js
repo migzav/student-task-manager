@@ -167,6 +167,9 @@ function renderTasks() {
 
     const card = document.createElement('article');
     card.className = `task-card ${statusClasses.card}`.trim();
+    if (isOverdue(task)) {
+      card.classList.add('task-overdue');
+    }
 
     // Header: Title + Status Badge
     const header = document.createElement('div');
@@ -199,15 +202,27 @@ function renderTasks() {
       card.appendChild(descEl);
     }
 
-    // Footer: Created Date + Edit/Delete Buttons
+    // Footer: Created + Due dates (left) | Edit/Delete buttons (right)
     const footer = document.createElement('div');
     footer.className = 'task-footer';
 
-    const dateEl = document.createElement('span');
-    dateEl.className = 'task-date';
-    dateEl.textContent = task.created_at
+    const metaEl = document.createElement('div');
+    metaEl.className = 'task-meta';
+
+    const dateCreatedEl = document.createElement('span');
+    dateCreatedEl.className = 'task-date';
+    dateCreatedEl.textContent = task.created_at
       ? `Created: ${formatDate(task.created_at)}`
       : '';
+
+    // Due dates are plain YYYY-MM-DD strings — never pass them through
+    // formatDate()/new Date(): that parses as UTC midnight and shifts
+    // the day in western timezones.
+    const dateDueEl = document.createElement('span');
+    dateDueEl.className = 'task-date task-due';
+    dateDueEl.textContent = task.due_date ? `Due: ${task.due_date}` : '';
+
+    metaEl.append(dateCreatedEl, dateDueEl);
 
     const actionsEl = document.createElement('div');
     actionsEl.className = 'task-actions';
@@ -227,7 +242,8 @@ function renderTasks() {
     deleteBtn.addEventListener('click', () => handleDeleteTask(task));
 
     actionsEl.append(editBtn, deleteBtn);
-    footer.append(dateEl, actionsEl);
+
+    footer.append(metaEl, actionsEl);
     card.appendChild(footer);
 
     elements.taskList.appendChild(card);
