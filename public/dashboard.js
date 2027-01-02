@@ -3,6 +3,11 @@ const API_HOST = window.location.hostname || 'localhost';
 const PORT = 3333;
 const API_BASE_URL = `http://${API_HOST}:${PORT}`;
 
+let lastFocusedElement = null;
+
+// Store the logged-in user's tasks in memory for search and filtering
+let allTasks = [];
+
 const elements = {
   topbar: {
     username: getElementById('user-name'),
@@ -17,16 +22,18 @@ const elements = {
     overdueCount: getElementById('overdue-count'),
     highPriorityCount: getElementById('high-priority-count'),
   },
-  addNewTask: {
-    addTaskForm: getElementById('add-task-form'),
-    taskTitleInput: getElementById('task-title'),
-    taskDescriptionInput: getElementById('task-description'),
+  addTask: {
+    form: getElementById('add-task-form'),
+    titleInput: getElementById('task-title'),
+    descriptionInput: getElementById('task-description'),
+    priorityDropdown: getElementById('task-priority'),
+    dueDateInput: getElementById('task-due-date'),
   },
   tasksHeader: {
     searchInput: getElementById('search-input'),
     statusDropdown: getElementById('status-filter'),
     priorityDropdown: getElementById('priority-filter'),
-    sortByDropdown: getElementById('sort-select'),
+    sortDropdown: getElementById('sort-select'),
   },
   taskList: getElementById('task-list'),
   taskListEmptyState: getElementById('empty-state'),
@@ -37,6 +44,8 @@ const elements = {
     titleInput: getElementById('edit-task-title'),
     descriptionInput: getElementById('edit-task-description'),
     statusDropdown: getElementById('edit-task-status'),
+    priorityDropdown: getElementById('edit-task-priority'),
+    dueDateInput: getElementById('edit-task-due-date'),
     cancelButton: getElementById('cancel-edit-btn'),
   },
 };
@@ -48,11 +57,6 @@ function getElementById(elementId) {
   }
   return element;
 }
-
-let lastFocusedElement = null;
-
-// Store the logged-in user's tasks in memory for search and filtering
-let allTasks = [];
 
 // Show a success or error banner inside #dashboard-message
 function showMessage(text, type) {
@@ -86,7 +90,7 @@ function formatDate(dateString) {
   return parsed.toLocaleString();
 }
 
-// Update the four summary count cards from allTasks
+// Update the summary count cards from allTasks
 function updateSummaryCounts() {
   const total = allTasks.length;
   const pending = allTasks.filter((task) => task.status === 'Pending').length;
@@ -96,12 +100,18 @@ function updateSummaryCounts() {
   const completed = allTasks.filter(
     (task) => task.status === 'Completed',
   ).length;
+  const overdue = allTasks.filter(isOverdue).length;
+  const highPriority = allTasks.filter(
+    (task) => task.priority === 'High',
+  ).length;
 
   const taskCounters = elements.summary;
   taskCounters.totalCount.textContent = String(total);
   taskCounters.pendingCount.textContent = String(pending);
   taskCounters.inProgressCount.textContent = String(inProgress);
   taskCounters.completedCount.textContent = String(completed);
+  taskCounters.overdueCount.textContent = String(overdue);
+  taskCounters.highPriorityCount.textContent = String(highPriority);
 }
 
 // Render tasks using safe DOM methods (createElement + textContent)
@@ -253,13 +263,31 @@ async function loadTasks() {
   }
 }
 
+// Build today's date as a YYYY-MM-DD string in the LOCAL timezone
+function getTodayString() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// A task is overdue when it has a due date in the past and isn't completed
+function isOverdue(task) {
+  if (!task.due_date || task.status === 'Completed') {
+    return false;
+  }
+  return task.due_date < getTodayString();
+}
+
 // 3. Add a new task via POST /api/tasks
-elements.addNewTask.addTaskForm.addEventListener('submit', async (event) => {
+elements.addTask.form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessage();
 
-  const title = elements.addNewTask.taskTitleInput.value.trim();
-  const description = elements.addNewTask.taskDescriptionInput.value.trim();
+  const title = elements.addTask.titleInput.value.trim();
+  const description = elements.addTask.descriptionInput.value.trim();
+  const priority = elements.addTask.priorityDropdown.value;
+  const dueDate = elements.addTask.dueDateInput.value;
 
   if (!title) {
     showMessage('Please enter a task title.', 'error');
@@ -273,7 +301,7 @@ elements.addNewTask.addTaskForm.addEventListener('submit', async (event) => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ title, description }),
+      body: JSON.stringify({ title, description, priority, dueDate }),
     });
 
     if (response.status === 401) {
@@ -288,7 +316,7 @@ elements.addNewTask.addTaskForm.addEventListener('submit', async (event) => {
       return;
     }
 
-    elements.addNewTask.addTaskForm.reset();
+    elements.addTask.form.reset();
     showMessage(data.message || 'Task added successfully.', 'success');
     await loadTasks();
   } catch (error) {
@@ -308,9 +336,11 @@ function openEditModal(task) {
   elements.editTask.titleInput.value = task.title;
   elements.editTask.descriptionInput.value = task.description || '';
   elements.editTask.statusDropdown.value = task.status;
+  elements.editTask.priorityDropdown.value = task.priority;
+  elements.editTask.dueDateInput.value = task.due_date || '';
   elements.editTask.modal.classList.remove('hidden');
 
-  element.editTasks.titleInput.focus();
+  elements.editTask.titleInput.focus();
 }
 
 function closeEditModal() {
@@ -393,6 +423,8 @@ elements.editTask.form.addEventListener('submit', async (event) => {
   const title = elements.editTask.titleInput.value.trim();
   const description = elements.editTask.descriptionInput.value.trim();
   const status = elements.editTask.statusDropdown.value;
+  const priority = elements.editTask.priorityDropdown.value;
+  const dueDate = elements.editTask.dueDateInput.value;
 
   if (!title) {
     showMessage('Task title cannot be empty.', 'error');
@@ -406,7 +438,7 @@ elements.editTask.form.addEventListener('submit', async (event) => {
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ title, description, status }),
+      body: JSON.stringify({ title, description, status, priority, dueDate }),
     });
 
     if (response.status === 401) {
