@@ -610,6 +610,37 @@ textarea {
   color: var(--completed-text);
 }
 
+/* --- Priority Badges --- */
+.priority-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.priority-high {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.priority-medium {
+  background-color: var(--pending-bg);
+  color: var(--pending-text);
+}
+
+.priority-low {
+  background-color: var(--completed-bg);
+  color: var(--completed-text);
+}
+
+/* --- Task Card Badges --- */
+.task-card-badges {
+  display: flex;
+  gap: 6px;
+}
+
 /* ==========================================================================
    10. Edit Modal
    ========================================================================== */

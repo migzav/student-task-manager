@@ -14,6 +14,7 @@ const elements = {
     logoutButton: getElementById('logout-btn'),
   },
   dashboardMessage: getElementById('dashboard-message'),
+
   summary: {
     totalCount: getElementById('total-count'),
     pendingCount: getElementById('pending-count'),
@@ -22,6 +23,7 @@ const elements = {
     overdueCount: getElementById('overdue-count'),
     highPriorityCount: getElementById('high-priority-count'),
   },
+
   addTask: {
     form: getElementById('add-task-form'),
     titleInput: getElementById('task-title'),
@@ -29,6 +31,7 @@ const elements = {
     priorityDropdown: getElementById('task-priority'),
     dueDateInput: getElementById('task-due-date'),
   },
+
   tasksHeader: {
     searchInput: getElementById('search-input'),
     statusDropdown: getElementById('status-filter'),
@@ -37,6 +40,7 @@ const elements = {
   },
   taskList: getElementById('task-list'),
   taskListEmptyState: getElementById('empty-state'),
+
   editTask: {
     modal: getElementById('edit-modal'),
     form: getElementById('edit-task-form'),
@@ -78,6 +82,17 @@ function getStatusClasses(status) {
     return { card: 'task-completed', badge: 'status-completed' };
   }
   return { card: '', badge: 'status-pending' };
+}
+
+// Return the matching CSS classes for each valid task status
+function getPriorityClasses(priority) {
+  if (priority === 'High') {
+    return { card: 'priority-high', badge: 'priority-high' };
+  }
+  if (priority === 'Medium') {
+    return { card: 'priority-medium,', badge: 'piority-medium' };
+  }
+  return { card: '', badge: 'piority-low' };
 }
 
 // Format SQLite's created_at timestamp into a readable date string
@@ -161,11 +176,19 @@ function renderTasks() {
     titleEl.className = 'task-title';
     titleEl.textContent = task.title;
 
-    const badgeEl = document.createElement('span');
-    badgeEl.className = `status-badge ${statusClasses.badge}`;
-    badgeEl.textContent = task.status;
+    const badgesEl = document.createElement('div');
+    badgesEl.className = 'task-card-badges';
 
-    header.append(titleEl, badgeEl);
+    const badgeStatusEl = document.createElement('span');
+    badgeStatusEl.className = `status-badge ${statusClasses.badge}`;
+    badgeStatusEl.textContent = task.status;
+
+    const badgePriorityEl = document.createElement('span');
+    badgePriorityEl.className = `priority-badge priority-${task.priority.toLowerCase()}`;
+    badgePriorityEl.textContent = task.priority;
+
+    badgesEl.append(badgeStatusEl, badgePriorityEl);
+    header.append(titleEl, badgesEl);
     card.appendChild(header);
 
     // Description (only shown if non-empty)
